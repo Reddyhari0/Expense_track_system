@@ -66,10 +66,15 @@ COMMIT;
 CREATE TABLE IF NOT EXISTS `app_users` (
   `id` int NOT NULL AUTO_INCREMENT,
   `full_name` varchar(120) NOT NULL,
+  `username` varchar(50) NOT NULL,
   `email` varchar(190) NOT NULL,
+  `password_hash` varchar(255) DEFAULT NULL,
+  `role` enum('admin','user') NOT NULL DEFAULT 'user',
   `created_at` date NOT NULL,
+  `updated_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),
-  UNIQUE KEY `app_users_email_unique` (`email`)
+  UNIQUE KEY `app_users_email_unique` (`email`),
+  UNIQUE KEY `app_users_username_unique` (`username`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
 CREATE TABLE IF NOT EXISTS `expense_categories` (
@@ -93,26 +98,91 @@ CREATE TABLE IF NOT EXISTS `expenses` (
   KEY `expenses_spent_on_index` (`spent_on`),
   KEY `expenses_category_id_index` (`category_id`),
   CONSTRAINT `expenses_user_fk` FOREIGN KEY (`user_id`) REFERENCES `app_users` (`id`),
-  CONSTRAINT `expenses_category_fk` FOREIGN KEY (`category_id`) REFERENCES `expense_categories` (`id`)
+  CONSTRAINT `expenses_category_fk` FOREIGN KEY (`category_id`) REFERENCES `expense_categories` (`id`),
+  CONSTRAINT `expenses_amount_positive` CHECK (`amount` > 0)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
 CREATE TABLE IF NOT EXISTS `budgets` (
   `id` int NOT NULL AUTO_INCREMENT,
+  `user_id` int NOT NULL,
   `category_id` int NOT NULL,
   `month_start` date NOT NULL,
   `amount` decimal(10,2) NOT NULL,
   PRIMARY KEY (`id`),
-  UNIQUE KEY `budgets_category_month_unique` (`category_id`,`month_start`),
-  CONSTRAINT `budgets_category_fk` FOREIGN KEY (`category_id`) REFERENCES `expense_categories` (`id`)
+  UNIQUE KEY `budgets_user_category_month_unique` (`user_id`,`category_id`,`month_start`),
+  CONSTRAINT `budgets_user_fk` FOREIGN KEY (`user_id`) REFERENCES `app_users` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `budgets_category_fk` FOREIGN KEY (`category_id`) REFERENCES `expense_categories` (`id`),
+  CONSTRAINT `budgets_amount_positive` CHECK (`amount` > 0)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
-INSERT INTO `app_users` (`full_name`,`email`,`created_at`)
-SELECT seed.`full_name`,seed.`email`,seed.`created_at` FROM (
-  SELECT 'Aarav Mehta' AS `full_name`,'aarav@example.com' AS `email`,DATE('2026-01-05') AS `created_at` UNION ALL
-  SELECT 'Maya Patel','maya@example.com',DATE('2026-01-12') UNION ALL
-  SELECT 'Rohan Shah','rohan@example.com',DATE('2026-02-02') UNION ALL
-  SELECT 'Anika Rao','anika@example.com',DATE('2026-02-14') UNION ALL
-  SELECT 'Kabir Das','kabir@example.com',DATE('2026-03-01')
+-- Upgrade databases created from the earlier expense-tracker schema.
+SET @schema_name = DATABASE();
+
+SET @migration_sql = IF(
+  (SELECT COUNT(*) FROM information_schema.columns WHERE table_schema=@schema_name AND table_name='app_users' AND column_name='username') = 0,
+  'ALTER TABLE app_users ADD COLUMN username VARCHAR(50) NULL AFTER full_name',
+  'SELECT 1'
+);
+PREPARE migration_stmt FROM @migration_sql;
+EXECUTE migration_stmt;
+DEALLOCATE PREPARE migration_stmt;
+
+UPDATE `app_users` SET `username`=CONCAT('member',`id`) WHERE `username` IS NULL OR `username`='';
+
+SET @migration_sql = IF(
+  (SELECT COUNT(*) FROM information_schema.columns WHERE table_schema=@schema_name AND table_name='app_users' AND column_name='password_hash') = 0,
+  'ALTER TABLE app_users ADD COLUMN password_hash VARCHAR(255) NULL AFTER email',
+  'SELECT 1'
+);
+PREPARE migration_stmt FROM @migration_sql;
+EXECUTE migration_stmt;
+DEALLOCATE PREPARE migration_stmt;
+
+SET @migration_sql = IF(
+  (SELECT COUNT(*) FROM information_schema.columns WHERE table_schema=@schema_name AND table_name='app_users' AND column_name='role') = 0,
+  'ALTER TABLE app_users ADD COLUMN role ENUM(''admin'',''user'') NOT NULL DEFAULT ''user'' AFTER password_hash',
+  'SELECT 1'
+);
+PREPARE migration_stmt FROM @migration_sql;
+EXECUTE migration_stmt;
+DEALLOCATE PREPARE migration_stmt;
+
+SET @migration_sql = IF(
+  (SELECT COUNT(*) FROM information_schema.columns WHERE table_schema=@schema_name AND table_name='app_users' AND column_name='updated_at') = 0,
+  'ALTER TABLE app_users ADD COLUMN updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP',
+  'SELECT 1'
+);
+PREPARE migration_stmt FROM @migration_sql;
+EXECUTE migration_stmt;
+DEALLOCATE PREPARE migration_stmt;
+
+SET @migration_sql = IF(
+  (SELECT COUNT(*) FROM information_schema.statistics WHERE table_schema=@schema_name AND table_name='app_users' AND index_name='app_users_username_unique') = 0,
+  'ALTER TABLE app_users ADD UNIQUE KEY app_users_username_unique (username)',
+  'SELECT 1'
+);
+PREPARE migration_stmt FROM @migration_sql;
+EXECUTE migration_stmt;
+DEALLOCATE PREPARE migration_stmt;
+
+ALTER TABLE `app_users` MODIFY `username` varchar(50) NOT NULL;
+
+SET @migration_sql = IF(
+  (SELECT COUNT(*) FROM information_schema.columns WHERE table_schema=@schema_name AND table_name='budgets' AND column_name='user_id') = 0,
+  'ALTER TABLE budgets ADD COLUMN user_id INT NULL AFTER id',
+  'SELECT 1'
+);
+PREPARE migration_stmt FROM @migration_sql;
+EXECUTE migration_stmt;
+DEALLOCATE PREPARE migration_stmt;
+
+INSERT INTO `app_users` (`full_name`,`username`,`email`,`password_hash`,`role`,`created_at`)
+SELECT seed.`full_name`,seed.`username`,seed.`email`,NULL,'user',seed.`created_at` FROM (
+  SELECT 'Aarav Mehta' AS `full_name`,'aarav' AS `username`,'aarav@example.com' AS `email`,DATE('2026-01-05') AS `created_at` UNION ALL
+  SELECT 'Maya Patel','maya','maya@example.com',DATE('2026-01-12') UNION ALL
+  SELECT 'Rohan Shah','rohan','rohan@example.com',DATE('2026-02-02') UNION ALL
+  SELECT 'Anika Rao','anika','anika@example.com',DATE('2026-02-14') UNION ALL
+  SELECT 'Kabir Das','kabir','kabir@example.com',DATE('2026-03-01')
 ) AS seed
 WHERE NOT EXISTS (SELECT 1 FROM `app_users`);
 
@@ -137,15 +207,53 @@ FROM (
 ) AS seed
 WHERE NOT EXISTS (SELECT 1 FROM `expenses`);
 
-INSERT INTO `budgets` (`category_id`,`month_start`,`amount`)
-SELECT seed.`category_id`,DATE_FORMAT(CURRENT_DATE,'%Y-%m-01'),seed.`amount` FROM (
-  SELECT 1 AS `category_id`,10000.00 AS `amount` UNION ALL
-  SELECT 2,5000.00 UNION ALL
-  SELECT 3,22000.00 UNION ALL
-  SELECT 4,4000.00 UNION ALL
-  SELECT 5,3500.00
+-- Assign legacy budgets to the owner with the earliest expense in that category.
+UPDATE `budgets` b
+LEFT JOIN (
+  SELECT `category_id`, MIN(`user_id`) AS `user_id`
+  FROM `expenses` GROUP BY `category_id`
+) expense_owners ON expense_owners.`category_id`=b.`category_id`
+SET b.`user_id`=COALESCE(expense_owners.`user_id`,(SELECT MIN(id) FROM app_users))
+WHERE b.`user_id` IS NULL;
+
+SET @migration_sql = IF(
+  (SELECT COUNT(*) FROM information_schema.statistics WHERE table_schema=@schema_name AND table_name='budgets' AND index_name='budgets_category_month_unique') > 0,
+  'ALTER TABLE budgets DROP INDEX budgets_category_month_unique',
+  'SELECT 1'
+);
+PREPARE migration_stmt FROM @migration_sql;
+EXECUTE migration_stmt;
+DEALLOCATE PREPARE migration_stmt;
+
+SET @migration_sql = IF(
+  (SELECT COUNT(*) FROM information_schema.statistics WHERE table_schema=@schema_name AND table_name='budgets' AND index_name='budgets_user_category_month_unique') = 0,
+  'ALTER TABLE budgets ADD UNIQUE KEY budgets_user_category_month_unique (user_id,category_id,month_start)',
+  'SELECT 1'
+);
+PREPARE migration_stmt FROM @migration_sql;
+EXECUTE migration_stmt;
+DEALLOCATE PREPARE migration_stmt;
+
+SET @migration_sql = IF(
+  (SELECT COUNT(*) FROM information_schema.referential_constraints WHERE constraint_schema=@schema_name AND table_name='budgets' AND constraint_name='budgets_user_fk') = 0,
+  'ALTER TABLE budgets ADD CONSTRAINT budgets_user_fk FOREIGN KEY (user_id) REFERENCES app_users(id) ON DELETE CASCADE',
+  'SELECT 1'
+);
+PREPARE migration_stmt FROM @migration_sql;
+EXECUTE migration_stmt;
+DEALLOCATE PREPARE migration_stmt;
+
+ALTER TABLE `budgets` MODIFY `user_id` int NOT NULL;
+
+INSERT INTO `budgets` (`user_id`,`category_id`,`month_start`,`amount`)
+SELECT seed.`user_id`,seed.`category_id`,DATE_FORMAT(CURRENT_DATE,'%Y-%m-01'),seed.`amount` FROM (
+  SELECT 1 AS `user_id`,1 AS `category_id`,1000.00 AS `amount` UNION ALL
+  SELECT 2,2,500.00 UNION ALL
+  SELECT 3,3,2200.00 UNION ALL
+  SELECT 4,4,400.00 UNION ALL
+  SELECT 5,5,350.00
 ) AS seed
-WHERE NOT EXISTS (SELECT 1 FROM `budgets` WHERE `month_start`=DATE_FORMAT(CURRENT_DATE,'%Y-%m-01'));
+WHERE NOT EXISTS (SELECT 1 FROM `budgets` WHERE `user_id`=seed.`user_id` AND `category_id`=seed.`category_id` AND `month_start`=DATE_FORMAT(CURRENT_DATE,'%Y-%m-01'));
 
 /*!40101 SET CHARACTER_SET_CLIENT=@OLD_CHARACTER_SET_CLIENT */;
 /*!40101 SET CHARACTER_SET_RESULTS=@OLD_CHARACTER_SET_RESULTS */;
