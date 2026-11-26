@@ -1,0 +1,44 @@
+doctype html
+html(lang="en")
+  include _head.pug
+  body
+    include _nav.pug
+    main.container.py-5(style="max-width:850px")
+      a.small.text-success.text-decoration-none(href="/dashboard") ← Back to dashboard
+      p.text-success.text-uppercase.small.fw-bold.mt-4.mb-1 Expense management
+      h1.fw-bold= heading
+      p.text-secondary.mb-4 Add clear details so you can find this transaction later.
+      if error
+        .alert.alert-danger(role="alert")= error
+      .card: .card-body.p-4.p-md-5
+        form(action=action, method="post")
+          .mb-3
+            label.form-label(for="title") Description
+            input#title.form-control(type="text", name="title", value=expense.title, maxlength="160", required, autofocus)
+          .row.g-3
+            .col-md-6
+              label.form-label(for="amount") Amount (£)
+              input#amount.form-control(type="number", name="amount", value=expense.amount, min="0.01", step="0.01", required)
+            .col-md-6
+              label.form-label(for="spent-on") Date
+              - var expenseDate = expense.spentOn || expense.spent_on || ''
+              input#spent-on.form-control(type="date", name="spent_on", value=expenseDate, required)
+            .col-md-6
+              label.form-label(for="category") Category
+              select#category.form-select(name="category_id", required)
+                option(value="") Choose a category
+                each category in categories
+                  option(value=category.id, selected=String(expense.categoryId || expense.category_id) === String(category.id))= category.name
+            .col-md-6
+              label.form-label(for="payment-method") Payment method
+              select#payment-method.form-select(name="payment_method", required)
+                option(value="") Choose a method
+                each method in paymentMethods
+                  option(value=method, selected=(expense.paymentMethod || expense.payment_method) === method)= method
+          .mt-3
+            label.form-label(for="notes") Notes #[span.text-secondary (optional)]
+            textarea#notes.form-control(name="notes", rows="4", maxlength="500")= expense.notes || ''
+          .d-flex.flex-wrap.gap-2.mt-4
+            button.btn.btn-success.rounded-pill.px-4(type="submit") Save expense
+            a.btn.btn-outline-secondary.rounded-pill.px-4(href="/dashboard") Cancel
+    include _scripts.pug

@@ -1,0 +1,20 @@
+doctype html
+html(lang="en")
+  include _head.pug
+  body
+    include _nav.pug
+    main.container.py-5(style="max-width:720px")
+      a.small.text-success.text-decoration-none(href='/expenses/' + expense.id) ← Back to expense
+      .card.mt-4: .card-body.p-4.p-md-5
+        p.text-danger.text-uppercase.small.fw-bold.mb-2 Confirm deletion
+        h1.fw-bold Delete this expense?
+        p.text-secondary This will permanently remove the expense from your records.
+        .bg-light.rounded-3.p-3.my-4
+          .d-flex.justify-content-between
+            span.fw-semibold= expense.title
+            span.fw-bold £#{Number(expense.amount).toLocaleString('en-GB', {minimumFractionDigits:2,maximumFractionDigits:2})}
+          p.small.text-secondary.mb-0= expense.category + ' · ' + new Date(expense.spent_on).toLocaleDateString('en-GB', {day:'2-digit',month:'short',year:'numeric',timeZone:'UTC'})
+        form(action='/expenses/' + expense.id + '/delete', method="post")
+          .d-flex.gap-2
+            button.btn.btn-danger.rounded-pill.px-4(type="submit") Delete expense
+            a.btn.btn-outline-secondary.rounded-pill.px-4(href='/expenses/' + expense.id) Cancel
