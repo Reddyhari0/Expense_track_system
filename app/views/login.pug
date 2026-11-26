@@ -10,19 +10,18 @@ html(lang="en")
           p.text-success.text-uppercase.small.fw-bold.mt-5.mb-2 Welcome back
           h1.fw-bold Sign in to Pennywise
           p.text-secondary.mb-4 Your financial overview is ready when you are.
-          form(action="#", method="get")
+          if success
+            .alert.alert-success(role="status")= success
+          if error
+            .alert.alert-danger(role="alert")= error
+          form(action="/authenticate", method="post")
             .mb-3
               label.form-label(for="email") Email address
-              input#email.form-control.form-control-lg(type="email", placeholder="you@example.com", autocomplete="email")
+              input#email.form-control.form-control-lg(type="email", name="email", value=email, placeholder="you@example.com", autocomplete="email", required)
             .mb-3
-              .d-flex.justify-content-between
-                label.form-label(for="password") Password
-                a.small.text-success(href="#") Forgot password?
-              input#password.form-control.form-control-lg(type="password", placeholder="Enter your password", autocomplete="current-password")
-            .form-check.mb-4
-              input#remember.form-check-input(type="checkbox")
-              label.form-check-label(for="remember") Remember me
-            button.btn.btn-success.btn-lg.w-100.rounded-pill(type="button") Sign in
+              label.form-label(for="password") Password
+              input#password.form-control.form-control-lg(type="password", name="password", placeholder="Enter your password", autocomplete="current-password", required)
+            button.btn.btn-success.btn-lg.w-100.rounded-pill(type="submit") Sign in
           p.text-center.mt-4.mb-0.small.text-secondary New to Pennywise? #[a.text-success(href="/register") Create an account]
         .col-lg-6.d-none.d-lg-flex.align-items-end.p-5.text-white(style="background:linear-gradient(145deg,#557b50,#253b2e);min-height:600px")
           div

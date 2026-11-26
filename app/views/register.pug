@@ -15,19 +15,27 @@ html(lang="en")
           p.text-success.text-uppercase.small.fw-bold.mt-4.mb-2 Get started
           h1.fw-bold Create your account
           p.text-secondary.mb-4 A few details and you’re on your way.
-          form(action="#", method="get")
+          if error
+            .alert.alert-danger(role="alert")= error
+          form(action="/register", method="post")
             .mb-3
               label.form-label(for="name") Full name
-              input#name.form-control(type="text", placeholder="Your name", autocomplete="name")
+              input#name.form-control(type="text", name="full_name", value=values && values.full_name, placeholder="Your name", autocomplete="name", maxlength="120", required)
+            .mb-3
+              label.form-label(for="username") Username
+              input#username.form-control(type="text", name="username", value=values && values.username, placeholder="Choose a username", autocomplete="username", minlength="3", maxlength="30", pattern="[A-Za-z0-9_]+", required)
             .mb-3
               label.form-label(for="email") Email address
-              input#email.form-control(type="email", placeholder="you@example.com", autocomplete="email")
+              input#email.form-control(type="email", name="email", value=values && values.email, placeholder="you@example.com", autocomplete="email", required)
             .mb-3
               label.form-label(for="password") Password
-              input#password.form-control(type="password", placeholder="At least 8 characters", autocomplete="new-password")
+              input#password.form-control(type="password", name="password", placeholder="At least 8 characters", autocomplete="new-password", minlength="8", maxlength="72", required)
+            .mb-3
+              label.form-label(for="confirm-password") Confirm password
+              input#confirm-password.form-control(type="password", name="confirm_password", placeholder="Enter your password again", autocomplete="new-password", minlength="8", maxlength="72", required)
             .form-check.mb-4
-              input#terms.form-check-input(type="checkbox")
+              input#terms.form-check-input(type="checkbox", name="terms", required)
               label.form-check-label.small(for="terms") I agree to the terms and privacy policy.
-            button.btn.btn-success.btn-lg.w-100.rounded-pill(type="button") Create account
+            button.btn.btn-success.btn-lg.w-100.rounded-pill(type="submit") Create account
           p.text-center.mt-4.mb-0.small.text-secondary Already registered? #[a.text-success(href="/login") Sign in]
     include _scripts.pug
