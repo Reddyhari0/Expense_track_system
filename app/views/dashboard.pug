@@ -9,6 +9,11 @@ html(lang="en")
           p.text-success.text-uppercase.small.fw-bold.mb-1 Your finances, at a glance
           h1.fw-bold.mb-1 Dashboard
           p.text-secondary.mb-0 Track spending and understand your habits.
+        .d-flex.gap-2
+          a.btn.btn-outline-success.rounded-pill.px-3(href=exportUrl) Export CSV
+          a.btn.btn-success.rounded-pill.px-4(href="/expenses/new") Add expense
+      if success
+        .alert.alert-success(role="status")= success
       .row.g-3.mb-4
         .col-sm-6.col-xl-6
           .card.h-100: .card-body.p-4
@@ -25,6 +30,8 @@ html(lang="en")
               .d-flex.justify-content-between.align-items-center.mb-3
                 h4.fw-bold.mb-0 Transactions
                 span.badge.rounded-pill.badge-soft= expenses.length + ' results'
+              if filterError
+                .alert.alert-warning(role="alert")= filterError
               form.row.g-2.align-items-end.mb-4(method="get", action="/dashboard")
                 .col-lg-3.col-sm-6
                   label.form-label.small(for="search") Search
@@ -47,6 +54,11 @@ html(lang="en")
                 .col-lg-1.col-sm-6
                   label.form-label.small(for="max") Max £
                   input#max.form-control(type="number", name="max", min="0", step="0.01", value=filters.max)
+                .col-lg-2.col-sm-6
+                  label.form-label.small(for="sort") Sort by
+                  select#sort.form-select(name="sort")
+                    each sortOption in sortOptions
+                      option(value=sortOption.value, selected=(filters.sort || 'newest') === sortOption.value)= sortOption.label
                 .col-lg-1.d-grid
                   button.btn.btn-success(type="submit") Go
                 .col-12
@@ -59,6 +71,7 @@ html(lang="en")
                       th Category
                       th Date
                       th.text-end Amount
+                      th.text-end Actions
                     tbody
                       each expense in expenses
                         tr
@@ -69,6 +82,11 @@ html(lang="en")
                             span.badge.rounded-pill(style='background-color:' + expense.color + '20;color:' + expense.color)= expense.category
                           td.text-secondary= new Date(expense.spent_on).toLocaleDateString('en-GB', {day:'2-digit',month:'short',year:'numeric',timeZone:'UTC'})
                           td.text-end.fw-semibold £#{Number(expense.amount).toLocaleString('en-GB', {minimumFractionDigits:2,maximumFractionDigits:2})}
+                          td.text-end
+                            .d-inline-flex.gap-1
+                              a.btn.btn-sm.btn-outline-success(href='/expenses/' + expense.id) View
+                              a.btn.btn-sm.btn-outline-secondary(href='/expenses/' + expense.id + '/edit') Edit
+                              a.btn.btn-sm.btn-outline-danger(href='/expenses/' + expense.id + '/delete') Delete
               else
                 .text-center.py-5
                   h5 No matching expenses
@@ -78,13 +96,17 @@ html(lang="en")
             .card-body.p-4
               h4.fw-bold.mb-1 Monthly budgets
               p.small.text-secondary.mb-4 Spend against each category limit.
+              a.btn.btn-sm.btn-outline-success.rounded-pill.mb-3(href="/budgets/new") Add budget
               each budget in budgets
                 - var percent = Math.min(100, budget.amount ? (Number(budget.used) / Number(budget.amount) * 100) : 0)
                 .mb-4
                   .d-flex.justify-content-between.small.mb-2
-                    span.fw-semibold= budget.name
+                    span.fw-semibold= budget.category
+                    if isAdmin
+                      small.text-secondary.ms-1= '· ' + budget.full_name
                     span.text-secondary £#{Number(budget.used).toLocaleString('en-GB')} / £#{Number(budget.amount).toLocaleString('en-GB')}
                   .progress(style="height:7px")
                     .progress-bar(style='width:' + percent + '%;background-color:' + budget.color)
+                  .text-end.mt-1: a.small.text-secondary(href='/budgets/' + budget.id + '/edit') Manage budget
               a.small.text-success.text-decoration-none(href="/budgets") See all budgets →
     include _scripts.pug
