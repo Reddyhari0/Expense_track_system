@@ -11,6 +11,9 @@ html(lang="en")
           h1.fw-bold= expense.title
           span.badge.rounded-pill(style='background-color:' + expense.color + '20;color:' + expense.color)= expense.category
         h2.fw-bold.mb-0 £#{Number(expense.amount).toLocaleString('en-GB', {minimumFractionDigits:2,maximumFractionDigits:2})}
+      .d-flex.gap-2.mb-4
+        a.btn.btn-success.rounded-pill.px-4(href='/expenses/' + expense.id + '/edit') Edit expense
+        a.btn.btn-outline-danger.rounded-pill.px-4(href='/expenses/' + expense.id + '/delete') Delete expense
       .card: .card-body.p-4.p-md-5
         .d-flex.justify-content-between.align-items-center.border-bottom.pb-3.mb-4
           span.small.text-secondary Transaction reference
