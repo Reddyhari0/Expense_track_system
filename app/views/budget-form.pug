@@ -1,0 +1,28 @@
+doctype html
+html(lang="en")
+  include _head.pug
+  body
+    include _nav.pug
+    main.container.py-5(style="max-width:720px")
+      a.small.text-success.text-decoration-none(href="/budgets") ← Back to budgets
+      p.text-success.text-uppercase.small.fw-bold.mt-4.mb-1 Monthly planning
+      h1.fw-bold= heading
+      if error
+        .alert.alert-danger(role="alert")= error
+      .card: .card-body.p-4
+        form(action=action, method="post")
+          .mb-3
+            label.form-label(for="category") Category
+            select#category.form-select(name="category_id", required)
+              option(value="") Choose a category
+              each category in categories
+                option(value=category.id, selected=String(budget.categoryId || budget.category_id) === String(category.id))= category.name
+          .mb-3
+            label.form-label(for="month") Month
+            input#month.form-control(type="month", name="month_start", value=budget.monthStart || budget.month_start, required)
+          .mb-4
+            label.form-label(for="amount") Monthly limit (£)
+            input#amount.form-control(type="number", name="amount", value=budget.amount, min="0.01", step="0.01", required)
+          .d-flex.gap-2
+            button.btn.btn-success.rounded-pill.px-4(type="submit") Save budget
+            a.btn.btn-outline-secondary.rounded-pill.px-4(href="/budgets") Cancel
