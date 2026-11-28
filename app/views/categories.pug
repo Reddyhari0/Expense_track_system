@@ -7,6 +7,12 @@ html(lang="en")
       p.text-success.text-uppercase.small.fw-bold.mb-1 Expense overview
       h1.fw-bold Categories
       p.text-secondary.mb-4 Browse spend grouped by category.
+      if success
+        .alert.alert-success(role="status")= success
+      if error
+        .alert.alert-warning(role="alert")= error.replaceAll('+', ' ')
+      if isAdmin
+        a.btn.btn-success.rounded-pill.px-4.mb-4(href="/categories/new") Add category
       .row.g-3
         each category in categories
           .col-md-6.col-xl-4
@@ -16,3 +22,7 @@ html(lang="en")
                 span.small.text-secondary= category.expense_count + ' transactions'
               h3.fw-bold.mt-4.mb-1 £#{Number(category.total).toLocaleString('en-GB', {minimumFractionDigits:2,maximumFractionDigits:2})}
               p.small.text-secondary.mb-0 Total recorded spending
+              if isAdmin
+                .d-flex.gap-2.mt-3
+                  a.btn.btn-sm.btn-outline-secondary(href='/categories/' + category.id + '/edit') Edit
+                  a.btn.btn-sm.btn-outline-danger(href='/categories/' + category.id + '/delete') Delete

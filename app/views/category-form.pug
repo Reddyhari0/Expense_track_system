@@ -1,0 +1,22 @@
+doctype html
+html(lang="en")
+  include _head.pug
+  body
+    include _nav.pug
+    main.container.py-5(style="max-width:720px")
+      a.small.text-success.text-decoration-none(href="/categories") ← Back to categories
+      p.text-success.text-uppercase.small.fw-bold.mt-4.mb-1 Category management
+      h1.fw-bold= heading
+      if error
+        .alert.alert-danger(role="alert")= error
+      .card: .card-body.p-4
+        form(action=action, method="post")
+          .mb-3
+            label.form-label(for="name") Category name
+            input#name.form-control(type="text", name="name", value=category.name, maxlength="80", required)
+          .mb-4
+            label.form-label(for="color") Category colour
+            input#color.form-control.form-control-color(type="color", name="color", value=category.color || '#557b50', required)
+          .d-flex.gap-2
+            button.btn.btn-success.rounded-pill.px-4(type="submit") Save category
+            a.btn.btn-outline-secondary.rounded-pill.px-4(href="/categories") Cancel

@@ -1,0 +1,14 @@
+doctype html
+html(lang="en")
+  include _head.pug
+  body
+    include _nav.pug
+    main.container.py-5(style="max-width:720px")
+      .card: .card-body.p-4
+        p.text-danger.text-uppercase.small.fw-bold Confirm deletion
+        h1.fw-bold= 'Delete ' + category.name + '?'
+        p.text-secondary A category can only be deleted if no expenses use it.
+        form(action='/categories/' + category.id + '/delete', method="post")
+          .d-flex.gap-2
+            button.btn.btn-danger.rounded-pill.px-4(type="submit") Delete category
+            a.btn.btn-outline-secondary.rounded-pill.px-4(href="/categories") Cancel
