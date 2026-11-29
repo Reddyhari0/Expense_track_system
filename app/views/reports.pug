@@ -26,3 +26,20 @@ html(lang="en")
                   td
                     .progress(style="height:7px")
                       .progress-bar(style='width:' + percent + '%;background-color:' + row.color)
+      h2.h4.fw-bold.mt-5.mb-3 Monthly spending
+      .card: .card-body.p-4
+        if monthly.length
+          .table-responsive
+            table.table.align-middle.mb-0
+              thead: tr
+                th Month
+                th Transactions
+                th.text-end Total spent
+              tbody
+                each row in monthly
+                  tr
+                    td= new Date(row.month + '-01T00:00:00Z').toLocaleDateString('en-GB', {month:'long',year:'numeric',timeZone:'UTC'})
+                    td= row.count
+                    td.text-end.fw-semibold £#{Number(row.total).toLocaleString('en-GB', {minimumFractionDigits:2,maximumFractionDigits:2})}
+        else
+          p.text-secondary.mb-0 No expenses available for reports yet.
