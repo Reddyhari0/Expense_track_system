@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 1000" fill="none">
+  <defs>
+    <linearGradient id="bg" x1="92" y1="40" x2="806" y2="929" gradientUnits="userSpaceOnUse"><stop stop-color="#85A96D"/><stop offset="1" stop-color="#294433"/></linearGradient>
+    <linearGradient id="card" x1="231" y1="245" x2="690" y2="684" gradientUnits="userSpaceOnUse"><stop stop-color="#FFFDF4"/><stop offset="1" stop-color="#E6EFD9"/></linearGradient>
+    <filter id="shadow" x="106" y="156" width="733" height="692" color-interpolation-filters="sRGB" filterUnits="userSpaceOnUse"><feGaussianBlur stdDeviation="28"/></filter>
+  </defs>
+  <path fill="url(#bg)" d="M0 0h900v1000H0z"/>
+  <circle cx="713" cy="214" r="189" fill="#C9D9A3" fill-opacity=".2"/><circle cx="139" cy="697" r="247" fill="#C9D9A3" fill-opacity=".12"/>
+  <path d="M83 543c104-74 191-87 292-31 83 46 134 43 231-20 76-49 143-48 211-5v513H83V543Z" fill="#244333" fill-opacity=".5"/>
+  <g filter="url(#shadow)" opacity=".28"><rect x="189" y="240" width="520" height="450" rx="34" fill="#12291D"/></g>
+  <g transform="rotate(-5 453 465)">
+    <rect x="191" y="226" width="520" height="450" rx="32" fill="url(#card)"/>
+    <rect x="224" y="260" width="54" height="54" rx="17" fill="#557B50"/><path d="M244 287h15m-7-7v15" stroke="#fff" stroke-width="4" stroke-linecap="round"/>
+    <text x="299" y="294" fill="#314633" font-family="Arial,sans-serif" font-size="20" font-weight="700">PENNYWISE</text>
+    <text x="231" y="369" fill="#70806A" font-family="Arial,sans-serif" font-size="16">MONTHLY SPENDING</text>
+    <text x="229" y="424" fill="#263D2D" font-family="Arial,sans-serif" font-size="43" font-weight="700">£ 2,468</text>
+    <rect x="229" y="459" width="443" height="1" fill="#D9E1D2"/>
+    <path d="M245 595v-70m63 70v-112m63 112v-82m63 82V488m63 107v-53m63 53v-129m63 129v-91" stroke="#8FAE78" stroke-width="24" stroke-linecap="round"/>
+    <path d="m237 507 73-42 63 19 63-60 64 31 66-49 62 17" stroke="#4C744C" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="628" cy="423" r="31" fill="#DDE9D2"/><path d="m617 423 8 8 15-17" stroke="#527B50" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  <g transform="rotate(8 676 765)"><rect x="581" y="699" width="177" height="112" rx="20" fill="#E7B967"/><rect x="599" y="723" width="49" height="33" rx="8" fill="#F8E4B4"/><path d="M581 767h177" stroke="#D39A43" stroke-width="5"/><circle cx="717" cy="783" r="15" fill="#F8E4B4"/></g>
+</svg>

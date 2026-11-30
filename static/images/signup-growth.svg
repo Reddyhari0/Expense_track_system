@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 1000" fill="none">
+  <defs>
+    <linearGradient id="bg" x1="69" y1="45" x2="850" y2="942" gradientUnits="userSpaceOnUse"><stop stop-color="#A8C587"/><stop offset="1" stop-color="#416444"/></linearGradient>
+    <linearGradient id="paper" x1="242" y1="220" x2="695" y2="711" gradientUnits="userSpaceOnUse"><stop stop-color="#FFFDF2"/><stop offset="1" stop-color="#E8EFD9"/></linearGradient>
+  </defs>
+  <path fill="url(#bg)" d="M0 0h900v1000H0z"/><circle cx="746" cy="239" r="205" fill="#E4EFC7" fill-opacity=".24"/><circle cx="173" cy="365" r="129" fill="#DCE8C1" fill-opacity=".16"/>
+  <path d="M0 759c134-70 258-61 379-7 115 51 224 49 330-3 76-37 137-35 191-10v261H0V759Z" fill="#31513A" fill-opacity=".4"/>
+  <g transform="rotate(5 463 470)">
+    <rect x="204" y="232" width="498" height="471" rx="31" fill="url(#paper)"/>
+    <text x="245" y="290" fill="#718269" font-family="Arial,sans-serif" font-size="16" font-weight="700" letter-spacing="2">YOUR NEXT CHAPTER</text>
+    <text x="244" y="342" fill="#294331" font-family="Arial,sans-serif" font-size="29" font-weight="700">Small steps add up</text>
+    <rect x="244" y="370" width="416" height="1" fill="#D8E1D1"/>
+    <path d="M271 601V512m79 89V478m79 123V449m79 152V414m79 187V380" stroke="#A9C78C" stroke-width="27" stroke-linecap="round"/>
+    <path d="m261 517 88-50 81 17 78-79 80 9 86-82" stroke="#527A4C" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="m640 332 34-4-10 33" stroke="#527A4C" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect x="247" y="635" width="125" height="37" rx="18" fill="#E0EBD7"/><circle cx="269" cy="654" r="7" fill="#608451"/><text x="285" y="660" fill="#55734D" font-family="Arial,sans-serif" font-size="14" font-weight="700">GOAL TRACKED</text>
+  </g>
+  <g transform="translate(100 595)"><ellipse cx="97" cy="193" rx="97" ry="24" fill="#203C2B" fill-opacity=".24"/><path d="M42 102h109l-12 79c-2 14-14 24-28 24H82c-14 0-26-10-28-24l-12-79Z" fill="#D98B57"/><path d="M47 112h99" stroke="#F1BD82" stroke-width="8" stroke-linecap="round"/><path d="M97 103V41m0 35C61 77 45 57 49 29c31-1 49 14 48 47Zm0-14c1-34 22-51 52-47 2 29-16 48-52 47Z" fill="#47754A"/><path d="M96 47c-1-23-9-34-23-43m26 38c9-22 22-31 39-34" stroke="#47754A" stroke-width="7" stroke-linecap="round"/></g>
+  <g transform="translate(664 714)"><ellipse cx="63" cy="118" rx="63" ry="17" fill="#203C2B" fill-opacity=".2"/><ellipse cx="63" cy="96" rx="60" ry="20" fill="#E4B64F"/><path d="M3 75c0-11 27-20 60-20s60 9 60 20-27 20-60 20S3 86 3 75Z" fill="#F4D477"/><ellipse cx="63" cy="55" rx="50" ry="17" fill="#D7A640"/><path d="M63 44V4m0 22c-22 0-32-11-30-28 19 0 30 9 30 28Zm0-8c2-18 14-27 31-25 1 16-10 26-31 25Z" fill="#47754A"/><path d="M63 4c-1-11-5-17-13-22m15 21c5-12 12-17 22-18" stroke="#47754A" stroke-width="5" stroke-linecap="round"/></g>
+</svg>

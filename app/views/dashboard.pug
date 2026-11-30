@@ -1,112 +1,142 @@
 doctype html
 html(lang="en")
   include _head.pug
-  body
+  body.dashboard-page
     include _nav.pug
-    main.container-fluid.px-3.px-lg-4.py-4(style="max-width:1440px")
-      .d-flex.flex-wrap.justify-content-between.align-items-end.gap-3.mb-4
+    main.container-fluid.dashboard-container.px-3.px-lg-4.py-4
+      .dashboard-intro.d-flex.flex-wrap.justify-content-between.align-items-center.gap-4.mb-4
         div
-          p.text-success.text-uppercase.small.fw-bold.mb-1 Your finances, at a glance
-          h1.fw-bold.mb-1 Dashboard
-          p.text-secondary.mb-0 Track spending and understand your habits.
-        .d-flex.gap-2
-          a.btn.btn-outline-success.rounded-pill.px-3(href=exportUrl) Export CSV
-          a.btn.btn-success.rounded-pill.px-4(href="/expenses/new") Add expense
+          p.dashboard-kicker.mb-2 Your finances, at a glance
+          h1.fw-bold.mb-2 Overview
+          p.mb-0 See where your money is going and stay on top of your budgets.
+        .d-flex.flex-wrap.gap-2
+          a.btn.btn-outline-success.rounded-pill.px-3(href=exportUrl) Export transactions
+          a.btn.btn-success.rounded-pill.px-4(href="/expenses/new") + Add expense
       if success
         .alert.alert-success(role="status")= success
       .row.g-3.mb-4
-        .col-sm-6.col-xl-6
-          .card.h-100: .card-body.p-4
-            p.small.text-secondary.mb-2 Total spending
-            h3.fw-bold.mb-0 £#{Number(totals.spent).toLocaleString('en-GB', {minimumFractionDigits:2,maximumFractionDigits:2})}
-        .col-sm-6.col-xl-6
-          .card.h-100: .card-body.p-4
-            p.small.text-secondary.mb-2 Transactions
-            h3.fw-bold.mb-0= totals.count
+        .col-sm-6.col-xl-4
+          .card.dashboard-stat.h-100: .card-body.p-4
+            .d-flex.justify-content-between.align-items-start
+              div
+                p.small.text-secondary.fw-semibold.mb-2 Spending total
+                h2.fw-bold.mb-1 £#{Number(totals.spent).toLocaleString('en-GB', {minimumFractionDigits:2,maximumFractionDigits:2})}
+                p.small.text-secondary.mb-0 For the selected filters
+              span.dashboard-stat-icon(aria-hidden="true") £
+        .col-sm-6.col-xl-4
+          .card.dashboard-stat.h-100: .card-body.p-4
+            .d-flex.justify-content-between.align-items-start
+              div
+                p.small.text-secondary.fw-semibold.mb-2 Transactions
+                h2.fw-bold.mb-1= totals.count
+                p.small.text-secondary.mb-0 Matching your current view
+              span.dashboard-stat-icon(aria-hidden="true") #
+        .col-sm-6.col-xl-4
+          .card.dashboard-stat.h-100: .card-body.p-4
+            .d-flex.justify-content-between.align-items-start
+              div
+                p.small.text-secondary.fw-semibold.mb-2 Monthly budgets
+                h2.fw-bold.mb-1= budgets.length
+                p.small.text-secondary.mb-0 Active budget limits
+              span.dashboard-stat-icon(aria-hidden="true") ↗
       .row.g-4
         .col-xl-8
-          .card
+          .card.dashboard-panel
             .card-body.p-4
-              .d-flex.justify-content-between.align-items-center.mb-3
-                h4.fw-bold.mb-0 Transactions
-                span.badge.rounded-pill.badge-soft= expenses.length + ' results'
+              .d-flex.flex-wrap.justify-content-between.align-items-center.gap-2.mb-4
+                div
+                  h2.h4.fw-bold.mb-1 Transactions
+                  p.small.text-secondary.mb-0 Search and filter your spending.
+                span.badge.rounded-pill.badge-soft.px-3.py-2= expenses.length + ' results'
               if filterError
                 .alert.alert-warning(role="alert")= filterError
-              form.row.g-2.align-items-end.mb-4(method="get", action="/dashboard")
-                .col-lg-3.col-sm-6
-                  label.form-label.small(for="search") Search
-                  input#search.form-control(type="search", name="search", value=filters.search, placeholder="Title, category…")
-                .col-lg-2.col-sm-6
-                  label.form-label.small(for="category") Category
-                  select#category.form-select(name="category")
-                    option(value="") All categories
-                    each item in categories
-                      option(value=item.id, selected=String(filters.category) === String(item.id))= item.name
-                .col-lg-2.col-sm-6
-                  label.form-label.small(for="from") From
-                  input#from.form-control(type="date", name="from", value=filters.from)
-                .col-lg-2.col-sm-6
-                  label.form-label.small(for="to") To
-                  input#to.form-control(type="date", name="to", value=filters.to)
-                .col-lg-1.col-sm-6
-                  label.form-label.small(for="min") Min £
-                  input#min.form-control(type="number", name="min", min="0", step="0.01", value=filters.min)
-                .col-lg-1.col-sm-6
-                  label.form-label.small(for="max") Max £
-                  input#max.form-control(type="number", name="max", min="0", step="0.01", value=filters.max)
-                .col-lg-2.col-sm-6
-                  label.form-label.small(for="sort") Sort by
-                  select#sort.form-select(name="sort")
-                    each sortOption in sortOptions
-                      option(value=sortOption.value, selected=(filters.sort || 'newest') === sortOption.value)= sortOption.label
-                .col-lg-1.d-grid
-                  button.btn.btn-success(type="submit") Go
-                .col-12
-                  a.small.text-secondary(href="/dashboard") Clear filters
+              form.dashboard-filters.mb-4(method="get", action="/dashboard")
+                .row.g-2.align-items-end
+                  .col-lg-4.col-sm-6
+                    label.form-label.small(for="search") Search
+                    input#search.form-control(type="search", name="search", value=filters.search, placeholder="Title or category")
+                  .col-lg-3.col-sm-6
+                    label.form-label.small(for="category") Category
+                    select#category.form-select(name="category")
+                      option(value="") All categories
+                      each item in categories
+                        option(value=item.id, selected=String(filters.category) === String(item.id))= item.name
+                  .col-lg-2.col-sm-6
+                    label.form-label.small(for="from") From
+                    input#from.form-control(type="date", name="from", value=filters.from)
+                  .col-lg-2.col-sm-6
+                    label.form-label.small(for="to") To
+                    input#to.form-control(type="date", name="to", value=filters.to)
+                  .col-lg-1.d-grid
+                    button.btn.btn-success(type="submit") Apply
+                  .col-lg-2.col-sm-4
+                    label.form-label.small(for="min") Min £
+                    input#min.form-control(type="number", name="min", min="0", step="0.01", value=filters.min)
+                  .col-lg-2.col-sm-4
+                    label.form-label.small(for="max") Max £
+                    input#max.form-control(type="number", name="max", min="0", step="0.01", value=filters.max)
+                  .col-lg-3.col-sm-4
+                    label.form-label.small(for="sort") Sort by
+                    select#sort.form-select(name="sort")
+                      each sortOption in sortOptions
+                        option(value=sortOption.value, selected=(filters.sort || 'newest') === sortOption.value)= sortOption.label
+                  .col-lg-5.d-flex.align-items-end
+                    a.small.text-secondary.py-2(href="/dashboard") Clear all filters
               if expenses.length
                 .table-responsive
-                  table.table.align-middle
+                  table.table.dashboard-table.align-middle.mb-0
                     thead: tr
                       th Expense
                       th Category
                       th Date
                       th.text-end Amount
-                      th.text-end Actions
+                      th Actions
                     tbody
                       each expense in expenses
                         tr
                           td
                             a.fw-semibold.text-dark.text-decoration-none(href='/expenses/' + expense.id)= expense.title
-                            div.small.text-secondary= expense.full_name
+                            if isAdmin
+                              div.small.text-secondary= expense.full_name
                           td
                             span.badge.rounded-pill(style='background-color:' + expense.color + '20;color:' + expense.color)= expense.category
                           td.text-secondary= new Date(expense.spent_on).toLocaleDateString('en-GB', {day:'2-digit',month:'short',year:'numeric',timeZone:'UTC'})
                           td.text-end.fw-semibold £#{Number(expense.amount).toLocaleString('en-GB', {minimumFractionDigits:2,maximumFractionDigits:2})}
-                          td.text-end
-                            .d-inline-flex.gap-1
-                              a.btn.btn-sm.btn-outline-success(href='/expenses/' + expense.id) View
-                              a.btn.btn-sm.btn-outline-secondary(href='/expenses/' + expense.id + '/edit') Edit
-                              a.btn.btn-sm.btn-outline-danger(href='/expenses/' + expense.id + '/delete') Delete
+                          td
+                            .dashboard-actions
+                              a(href='/expenses/' + expense.id) View
+                              a(href='/expenses/' + expense.id + '/edit') Edit
+                              a.text-danger(href='/expenses/' + expense.id + '/delete') Delete
               else
-                .text-center.py-5
-                  h5 No matching expenses
-                  p.text-secondary.mb-0 Adjust your filters and try again.
+                .dashboard-empty.text-center.py-5
+                  span.dashboard-empty-icon(aria-hidden="true") £
+                  h3.h5.fw-bold.mt-3 No matching transactions
+                  p.text-secondary.mb-3 Try changing your filters or add your first expense.
+                  a.btn.btn-success.btn-sm.rounded-pill.px-3(href="/expenses/new") Add expense
         .col-xl-4
-          .card.mb-4
+          .card.dashboard-panel.mb-4
             .card-body.p-4
-              h4.fw-bold.mb-1 Monthly budgets
-              p.small.text-secondary.mb-4 Spend against each category limit.
-              a.btn.btn-sm.btn-outline-success.rounded-pill.mb-3(href="/budgets/new") Add budget
-              each budget in budgets
-                - var percent = Math.min(100, budget.amount ? (Number(budget.used) / Number(budget.amount) * 100) : 0)
-                .mb-4
-                  .d-flex.justify-content-between.small.mb-2
-                    span.fw-semibold= budget.category
-                    if isAdmin
-                      small.text-secondary.ms-1= '· ' + budget.full_name
-                    span.text-secondary £#{Number(budget.used).toLocaleString('en-GB')} / £#{Number(budget.amount).toLocaleString('en-GB')}
-                  .progress(style="height:7px")
-                    .progress-bar(style='width:' + percent + '%;background-color:' + budget.color)
-                  .text-end.mt-1: a.small.text-secondary(href='/budgets/' + budget.id + '/edit') Manage budget
+              .d-flex.justify-content-between.align-items-start.gap-2.mb-4
+                div
+                  h2.h4.fw-bold.mb-1 Monthly budgets
+                  p.small.text-secondary.mb-0 Progress this month.
+                a.btn.btn-sm.btn-outline-success.rounded-pill.px-3(href="/budgets/new") Add
+              if budgets.length
+                each budget in budgets
+                  - var percent = Math.min(100, budget.amount ? (Number(budget.used) / Number(budget.amount) * 100) : 0)
+                  .budget-item.mb-4
+                    .d-flex.justify-content-between.gap-2.small.mb-2
+                      div
+                        span.fw-semibold= budget.category
+                        if isAdmin
+                          div.text-secondary= budget.full_name
+                      span.text-secondary.text-nowrap £#{Number(budget.used).toLocaleString('en-GB')} / £#{Number(budget.amount).toLocaleString('en-GB')}
+                    .progress(style="height:8px")
+                      .progress-bar(style='width:' + percent + '%;background-color:' + budget.color)
+                    .text-end.mt-2: a.small.text-secondary(href='/budgets/' + budget.id + '/edit') Manage budget
+              else
+                .dashboard-empty.text-center.py-4
+                  p.small.text-secondary.mb-3 No monthly budgets yet.
+                  a.small.text-success.text-decoration-none(href="/budgets/new") Set a budget →
               a.small.text-success.text-decoration-none(href="/budgets") See all budgets →
     include _scripts.pug

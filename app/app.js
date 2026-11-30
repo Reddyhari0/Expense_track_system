@@ -80,7 +80,7 @@ function saveSession(req) {
     });
 }
 
-const paymentMethods = ['Card', 'Cash', 'Bank transfer', 'Direct debit', 'UPI', 'Other'];
+const paymentMethods = ['Card', 'Cash', 'Bank transfer', 'Direct debit', 'Contactless', 'Other'];
 
 function validDate(value) {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(value || '')) return false;
