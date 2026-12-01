@@ -5,24 +5,29 @@ html(lang="en")
     include _nav.pug
     main.container.py-5
       p.text-success.text-uppercase.small.fw-bold.mb-1 Expense overview
-      h1.fw-bold Categories
-      p.text-secondary.mb-4 Browse spend grouped by category.
+      h1.fw-bold Your categories
+      p.text-secondary.mb-4 Categories you create are only available to you.
       if success
         .alert.alert-success(role="status")= success
       if error
         .alert.alert-warning(role="alert")= error.replaceAll('+', ' ')
-      if isAdmin
-        a.btn.btn-success.rounded-pill.px-4.mb-4(href="/categories/new") Add category
-      .row.g-3
-        each category in categories
-          .col-md-6.col-xl-4
-            .card.h-100: .card-body.p-4
-              .d-flex.justify-content-between
-                span.badge.rounded-pill(style='background-color:' + category.color + '20;color:' + category.color)= category.name
-                span.small.text-secondary= category.expense_count + ' transactions'
-              h3.fw-bold.mt-4.mb-1 £#{Number(category.total).toLocaleString('en-GB', {minimumFractionDigits:2,maximumFractionDigits:2})}
-              p.small.text-secondary.mb-0 Total recorded spending
-              if isAdmin
+      a.btn.btn-success.rounded-pill.px-4.mb-4(href="/categories/new") Add category
+      if categories.length
+        .row.g-3
+          each category in categories
+            .col-md-6.col-xl-4
+              .card.h-100: .card-body.p-4
+                .d-flex.justify-content-between
+                  span.badge.rounded-pill(style='background-color:' + category.color + '20;color:' + category.color)= category.name
+                  span.small.text-secondary= category.expense_count + ' transactions'
+                p.small.text-secondary.mt-2.mb-0= 'Created by ' + category.created_by_name
+                h3.fw-bold.mt-4.mb-1 £#{Number(category.total).toLocaleString('en-GB', {minimumFractionDigits:2,maximumFractionDigits:2})}
+                p.small.text-secondary.mb-0 Total recorded spending
                 .d-flex.gap-2.mt-3
                   a.btn.btn-sm.btn-outline-secondary(href='/categories/' + category.id + '/edit') Edit
                   a.btn.btn-sm.btn-outline-danger(href='/categories/' + category.id + '/delete') Delete
+      else
+        .card: .card-body.p-5.text-center
+          h2.h5.fw-bold No categories yet
+          p.text-secondary.mb-3 Create a category to organise your expenses.
+          a.btn.btn-success.rounded-pill.px-4(href="/categories/new") Create your first category

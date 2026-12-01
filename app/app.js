@@ -109,18 +109,18 @@ function expenseInput(body) {
     };
 }
 
-async function validateExpense(input) {
+async function validateExpense(input, scope) {
     if (!input.title || input.title.length > 160) return 'Enter a description up to 160 characters.';
     if (!Number.isFinite(input.amount) || input.amount <= 0 || Math.round(input.amount * 100) !== input.amount * 100) return 'Enter an amount greater than £0 with up to two decimal places.';
     if (!validDate(input.spentOn)) return 'Enter a valid expense date.';
     if (!paymentMethods.includes(input.paymentMethod)) return 'Choose a valid payment method.';
     if (input.notes.length > 500) return 'Notes must be 500 characters or fewer.';
-    if (!Number.isInteger(input.categoryId) || !(await Category.findById(input.categoryId))) return 'Choose a valid category.';
+    if (!Number.isInteger(input.categoryId) || !(await Category.findById(input.categoryId, scope))) return 'Choose a valid category.';
     return null;
 }
 
 async function renderExpenseForm(res, options) {
-    const categories = await Category.findAll();
+    const categories = await Category.findAll(options.scope);
     return res.status(options.status || 200).render('expense-form', {
         title: options.title,
         heading: options.heading,
@@ -227,7 +227,7 @@ app.get('/dashboard', requireLogin, async function(req, res) {
         }
         const scope = scopeFor(req);
         const [categories, expenses, totals, budgets] = await Promise.all([
-            Category.findAll(),
+            Category.findAll(scope.isAdmin ? { ...scope, allOwners: true } : scope),
             Expense.findAll(filters, scope),
             Expense.summary(filters, scope),
             Budget.findAll(scope)
@@ -276,7 +276,7 @@ app.get('/expenses/export.csv', requireLogin, async function(req, res) {
 
 app.get('/expenses/new', requireLogin, async function(req, res) {
     try {
-        await renderExpenseForm(res, { title: 'Add expense | Pennywise', heading: 'Add an expense', action: '/expenses' });
+        await renderExpenseForm(res, { title: 'Add expense | Pennywise', heading: 'Add an expense', action: '/expenses', scope: scopeFor(req) });
     } catch (error) {
         console.error('Expense form failed:', error);
         res.status(500).send('The expense form is unavailable.');
@@ -286,9 +286,10 @@ app.get('/expenses/new', requireLogin, async function(req, res) {
 app.post('/expenses', requireLogin, async function(req, res) {
     try {
         const input = expenseInput(req.body);
-        const error = await validateExpense(input);
+        const scope = scopeFor(req);
+        const error = await validateExpense(input, scope);
         if (error) return await renderExpenseForm(res, {
-            title: 'Add expense | Pennywise', heading: 'Add an expense', action: '/expenses', expense: req.body, error, status: 400
+            title: 'Add expense | Pennywise', heading: 'Add an expense', action: '/expenses', expense: req.body, error, status: 400, scope
         });
         await Expense.create(input, req.session.user.id);
         res.redirect('/dashboard?success=Expense+added');
@@ -296,7 +297,7 @@ app.post('/expenses', requireLogin, async function(req, res) {
         console.error('Expense create failed:', dbError);
         return renderExpenseForm(res, {
             title: 'Add expense | Pennywise', heading: 'Add an expense', action: '/expenses', expense: req.body,
-            error: 'The expense could not be saved. Please try again.', status: 500
+            error: 'The expense could not be saved. Please try again.', status: 500, scope: scopeFor(req)
         });
     }
 });
@@ -305,12 +306,14 @@ app.get('/expenses/:id/edit', requireLogin, async function(req, res) {
     const id = parseRecordId(req.params.id);
     if (!id) return res.status(404).render('not-found', { title: 'Expense not found' });
     try {
-        const expense = await Expense.findById(id, scopeFor(req));
+        const scope = scopeFor(req);
+        const expense = await Expense.findById(id, scope);
         if (!expense) return res.status(404).render('not-found', { title: 'Expense not found' });
+        const categoryScope = { userId: expense.user_id };
         expense.spent_on = expense.spent_on instanceof Date ? expense.spent_on.toISOString().slice(0, 10) : String(expense.spent_on).slice(0, 10);
         return renderExpenseForm(res, {
             title: 'Edit expense | Pennywise', heading: 'Edit expense',
-            action: `/expenses/${expense.id}/update`, expense
+            action: `/expenses/${expense.id}/update`, expense, scope: categoryScope
         });
     } catch (error) {
         console.error('Expense edit form failed:', error);
@@ -322,14 +325,16 @@ app.post('/expenses/:id/update', requireLogin, async function(req, res) {
     const id = parseRecordId(req.params.id);
     if (!id) return res.status(404).render('not-found', { title: 'Expense not found' });
     const scope = scopeFor(req);
+    let categoryScope = { userId: scope.userId };
     try {
         const existing = await Expense.findById(id, scope);
         if (!existing) return res.status(404).render('not-found', { title: 'Expense not found' });
+        categoryScope = { userId: existing.user_id };
         const input = expenseInput(req.body);
-        const error = await validateExpense(input);
+        const error = await validateExpense(input, categoryScope);
         if (error) return renderExpenseForm(res, {
             title: 'Edit expense | Pennywise', heading: 'Edit expense', action: `/expenses/${id}/update`,
-            expense: { ...req.body, id }, error, status: 400
+            expense: { ...req.body, id }, error, status: 400, scope: categoryScope
         });
         if (!await Expense.update(id, input, scope)) return res.status(404).render('not-found', { title: 'Expense not found' });
         res.redirect(`/expenses/${id}`);
@@ -337,7 +342,7 @@ app.post('/expenses/:id/update', requireLogin, async function(req, res) {
         console.error('Expense update failed:', dbError);
         return renderExpenseForm(res, {
             title: 'Edit expense | Pennywise', heading: 'Edit expense', action: `/expenses/${id}/update`,
-            expense: { ...req.body, id }, error: 'The expense could not be updated. Please try again.', status: 500
+            expense: { ...req.body, id }, error: 'The expense could not be updated. Please try again.', status: 500, scope: categoryScope
         });
     }
 });
@@ -380,7 +385,7 @@ app.get('/expenses/:id', requireLogin, async function(req, res) {
     }
 });
 
-// Categories are readable by signed-in users and manageable by administrators.
+// Each signed-in user can manage categories created by their account.
 app.get('/categories', requireLogin, async function(req, res) {
     try {
         const categories = await Category.findAllWithTotals(scopeFor(req));
@@ -391,17 +396,17 @@ app.get('/categories', requireLogin, async function(req, res) {
     }
 });
 
-app.get('/categories/new', requireAdmin, async function(req, res) {
+app.get('/categories/new', requireLogin, async function(req, res) {
     res.render('category-form', { title: 'Add category | Pennywise', heading: 'Add a category', action: '/categories', category: {}, error: null });
 });
 
-app.post('/categories', requireAdmin, async function(req, res) {
+app.post('/categories', requireLogin, async function(req, res) {
     const category = { name: String(req.body.name || '').trim(), color: String(req.body.color || '') };
     const error = !category.name || category.name.length > 80 ? 'Enter a category name up to 80 characters.' :
         !/^#[0-9a-fA-F]{6}$/.test(category.color) ? 'Choose a valid category colour.' : null;
     if (error) return res.status(400).render('category-form', { title: 'Add category | Pennywise', heading: 'Add a category', action: '/categories', category, error });
     try {
-        await Category.create(category);
+        await Category.create(category, req.session.user.id);
         res.redirect('/categories?success=Category+added');
     } catch (dbError) {
         const message = dbError.code === 'ER_DUP_ENTRY' ? 'A category with that name already exists.' : 'The category could not be saved.';
@@ -409,11 +414,11 @@ app.post('/categories', requireAdmin, async function(req, res) {
     }
 });
 
-app.get('/categories/:id/edit', requireAdmin, async function(req, res) {
+app.get('/categories/:id/edit', requireLogin, async function(req, res) {
     const id = parseRecordId(req.params.id);
     if (!id) return res.status(404).render('not-found', { title: 'Category not found' });
     try {
-        const category = await Category.findById(id);
+        const category = await Category.findById(id, scopeFor(req));
         if (!category) return res.status(404).render('not-found', { title: 'Category not found' });
         res.render('category-form', { title: 'Edit category | Pennywise', heading: 'Edit category', action: `/categories/${category.id}/update`, category, error: null });
     } catch (error) {
@@ -422,7 +427,7 @@ app.get('/categories/:id/edit', requireAdmin, async function(req, res) {
     }
 });
 
-app.post('/categories/:id/update', requireAdmin, async function(req, res) {
+app.post('/categories/:id/update', requireLogin, async function(req, res) {
     const id = parseRecordId(req.params.id);
     if (!id) return res.status(404).render('not-found', { title: 'Category not found' });
     const category = { name: String(req.body.name || '').trim(), color: String(req.body.color || '') };
@@ -430,7 +435,7 @@ app.post('/categories/:id/update', requireAdmin, async function(req, res) {
         !/^#[0-9a-fA-F]{6}$/.test(category.color) ? 'Choose a valid category colour.' : null;
     if (error) return res.status(400).render('category-form', { title: 'Edit category | Pennywise', heading: 'Edit category', action: `/categories/${id}/update`, category: { ...category, id }, error });
     try {
-        if (!await Category.update(id, category)) return res.status(404).render('not-found', { title: 'Category not found' });
+        if (!await Category.update(id, category, req.session.user.id)) return res.status(404).render('not-found', { title: 'Category not found' });
         res.redirect('/categories?success=Category+updated');
     } catch (dbError) {
         const message = dbError.code === 'ER_DUP_ENTRY' ? 'A category with that name already exists.' : 'The category could not be updated.';
@@ -438,11 +443,11 @@ app.post('/categories/:id/update', requireAdmin, async function(req, res) {
     }
 });
 
-app.get('/categories/:id/delete', requireAdmin, async function(req, res) {
+app.get('/categories/:id/delete', requireLogin, async function(req, res) {
     const id = parseRecordId(req.params.id);
     if (!id) return res.status(404).render('not-found', { title: 'Category not found' });
     try {
-        const category = await Category.findById(id);
+        const category = await Category.findById(id, scopeFor(req));
         if (!category) return res.status(404).render('not-found', { title: 'Category not found' });
         res.render('category-delete', { title: 'Delete category | Pennywise', category });
     } catch (error) {
@@ -451,12 +456,12 @@ app.get('/categories/:id/delete', requireAdmin, async function(req, res) {
     }
 });
 
-app.post('/categories/:id/delete', requireAdmin, async function(req, res) {
+app.post('/categories/:id/delete', requireLogin, async function(req, res) {
     const id = parseRecordId(req.params.id);
     if (!id) return res.status(404).render('not-found', { title: 'Category not found' });
     try {
-        const result = await Category.delete(id);
-        if (result.inUse) return res.redirect('/categories?error=Category+is+used+by+expenses');
+        const result = await Category.delete(id, req.session.user.id);
+        if (result.inUse) return res.redirect('/categories?error=Category+is+used+by+expenses+or+budgets');
         if (!result.deleted) return res.status(404).render('not-found', { title: 'Category not found' });
         res.redirect('/categories?success=Category+deleted');
     } catch (error) {
@@ -478,7 +483,7 @@ app.get('/budgets', requireLogin, async function(req, res) {
 
 app.get('/budgets/new', requireLogin, async function(req, res) {
     try {
-        const categories = await Category.findAll();
+        const categories = await Category.findAll(scopeFor(req));
         res.render('budget-form', { title: 'Add budget | Pennywise', heading: 'Add a budget', action: '/budgets', categories, budget: {}, error: null });
     } catch (error) {
         console.error('New budget form failed:', error);
@@ -488,18 +493,18 @@ app.get('/budgets/new', requireLogin, async function(req, res) {
 
 app.post('/budgets', requireLogin, async function(req, res) {
     try {
-        const categories = await Category.findAll();
+        const categories = await Category.findAll(scopeFor(req));
         const requestedMonth = String(req.body.month_start || '');
         const validMonth = /^\d{4}-(0[1-9]|1[0-2])$/.test(requestedMonth);
         const budget = { categoryId: Number(req.body.category_id), monthStart: validMonth ? `${requestedMonth}-01` : '', monthValue: requestedMonth, amount: Number(req.body.amount) };
-        const error = !Number.isInteger(budget.categoryId) || !(await Category.findById(budget.categoryId)) ? 'Choose a valid category.' :
+        const error = !Number.isInteger(budget.categoryId) || !(await Category.findById(budget.categoryId, scopeFor(req))) ? 'Choose a valid category.' :
             !validMonth ? 'Choose a valid month.' :
             !Number.isFinite(budget.amount) || budget.amount <= 0 || Math.round(budget.amount * 100) !== budget.amount * 100 ? 'Enter a budget greater than £0 with up to two decimal places.' : null;
         if (error) return res.status(400).render('budget-form', { title: 'Add budget | Pennywise', heading: 'Add a budget', action: '/budgets', categories, budget: req.body, error });
         await Budget.create(budget, req.session.user.id);
         res.redirect('/budgets?success=Budget+added');
     } catch (dbError) {
-        const categories = await Category.findAll().catch(() => []);
+        const categories = await Category.findAll(scopeFor(req)).catch(() => []);
         const message = dbError.code === 'ER_DUP_ENTRY' ? 'A budget already exists for that category and month.' : 'The budget could not be saved.';
         res.status(dbError.code === 'ER_DUP_ENTRY' ? 409 : 500).render('budget-form', { title: 'Add budget | Pennywise', heading: 'Add a budget', action: '/budgets', categories, budget: req.body, error: message });
     }
@@ -511,7 +516,7 @@ app.get('/budgets/:id/edit', requireLogin, async function(req, res) {
     try {
         const budget = await Budget.findById(id, scopeFor(req));
         if (!budget) return res.status(404).render('not-found', { title: 'Budget not found' });
-        const categories = await Category.findAll();
+        const categories = await Category.findAll({ userId: budget.user_id });
         const monthStart = budget.month_start instanceof Date ? budget.month_start.toISOString().slice(0, 7) : String(budget.month_start).slice(0, 7);
         res.render('budget-form', { title: 'Edit budget | Pennywise', heading: 'Edit budget', action: `/budgets/${budget.id}/update`, categories, budget: { ...budget, monthStart }, error: null });
     } catch (error) {
@@ -523,19 +528,23 @@ app.get('/budgets/:id/edit', requireLogin, async function(req, res) {
 app.post('/budgets/:id/update', requireLogin, async function(req, res) {
     const id = parseRecordId(req.params.id);
     if (!id) return res.status(404).render('not-found', { title: 'Budget not found' });
+    let categoryScope = scopeFor(req);
     try {
-        const categories = await Category.findAll();
+        const existing = await Budget.findById(id, scopeFor(req));
+        if (!existing) return res.status(404).render('not-found', { title: 'Budget not found' });
+        categoryScope = { userId: existing.user_id };
+        const categories = await Category.findAll(categoryScope);
         const requestedMonth = String(req.body.month_start || '');
         const validMonth = /^\d{4}-(0[1-9]|1[0-2])$/.test(requestedMonth);
         const budget = { categoryId: Number(req.body.category_id), monthStart: validMonth ? `${requestedMonth}-01` : '', monthValue: requestedMonth, amount: Number(req.body.amount) };
-        const error = !Number.isInteger(budget.categoryId) || !(await Category.findById(budget.categoryId)) ? 'Choose a valid category.' :
+        const error = !Number.isInteger(budget.categoryId) || !(await Category.findById(budget.categoryId, categoryScope)) ? 'Choose a valid category.' :
             !validMonth ? 'Choose a valid month.' :
             !Number.isFinite(budget.amount) || budget.amount <= 0 || Math.round(budget.amount * 100) !== budget.amount * 100 ? 'Enter a budget greater than £0 with up to two decimal places.' : null;
         if (error) return res.status(400).render('budget-form', { title: 'Edit budget | Pennywise', heading: 'Edit budget', action: `/budgets/${id}/update`, categories, budget: { ...req.body, id }, error });
         if (!await Budget.update(id, budget, scopeFor(req))) return res.status(404).render('not-found', { title: 'Budget not found' });
         res.redirect('/budgets?success=Budget+updated');
     } catch (dbError) {
-        const categories = await Category.findAll().catch(() => []);
+        const categories = await Category.findAll(categoryScope).catch(() => []);
         const message = dbError.code === 'ER_DUP_ENTRY' ? 'A budget already exists for that category and month.' : 'The budget could not be updated.';
         res.status(dbError.code === 'ER_DUP_ENTRY' ? 409 : 500).render('budget-form', { title: 'Edit budget | Pennywise', heading: 'Edit budget', action: `/budgets/${id}/update`, categories, budget: { ...req.body, id }, error: message });
     }

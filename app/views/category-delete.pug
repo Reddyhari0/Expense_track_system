@@ -7,7 +7,7 @@ html(lang="en")
       .card: .card-body.p-4
         p.text-danger.text-uppercase.small.fw-bold Confirm deletion
         h1.fw-bold= 'Delete ' + category.name + '?'
-        p.text-secondary A category can only be deleted if no expenses use it.
+        p.text-secondary A category can only be deleted if no expenses or budgets use it.
         form(action='/categories/' + category.id + '/delete', method="post")
           .d-flex.gap-2
             button.btn.btn-danger.rounded-pill.px-4(type="submit") Delete category
