@@ -1,0 +1,70 @@
+doctype html
+html(lang="en")
+  include _head.pug
+  body
+    include _nav.pug
+    main.container-fluid.dashboard-container.px-3.px-lg-4.py-4
+      .dashboard-intro.d-flex.flex-wrap.justify-content-between.align-items-center.gap-4.mb-4
+        div
+          p.dashboard-kicker.mb-2 Pennywise administration
+          h1.fw-bold.mb-2 Admin panel
+          p.mb-0 Manage accounts and review activity across the service.
+        a.btn.btn-outline-success.rounded-pill.px-4(href="/dashboard") Return to overview
+      if success
+        .alert.alert-success(role="status")= success.replaceAll('+', ' ')
+      if error
+        .alert.alert-danger(role="alert")= error.replaceAll('+', ' ')
+      .row.g-3.mb-4
+        .col-sm-6.col-xl-3
+          .card.dashboard-stat.h-100: .card-body.p-4
+            p.small.text-secondary.fw-semibold.mb-2 Accounts
+            h2.fw-bold.mb-0= summary.user_count
+        .col-sm-6.col-xl-3
+          .card.dashboard-stat.h-100: .card-body.p-4
+            p.small.text-secondary.fw-semibold.mb-2 Admins
+            h2.fw-bold.mb-0= summary.admin_count
+        .col-sm-6.col-xl-3
+          .card.dashboard-stat.h-100: .card-body.p-4
+            p.small.text-secondary.fw-semibold.mb-2 Transactions
+            h2.fw-bold.mb-0= summary.expense_count
+        .col-sm-6.col-xl-3
+          .card.dashboard-stat.h-100: .card-body.p-4
+            p.small.text-secondary.fw-semibold.mb-2 Total spending
+            h2.fw-bold.mb-0 £#{Number(summary.total_spent).toLocaleString('en-GB', {minimumFractionDigits:2,maximumFractionDigits:2})}
+      .card.dashboard-panel
+        .card-body.p-4
+          .d-flex.flex-wrap.justify-content-between.align-items-end.gap-2.mb-3
+            div
+              h2.h4.fw-bold.mb-1 Accounts
+              p.small.text-secondary.mb-0 Change an account between user and admin.
+          .table-responsive
+            table.table.dashboard-table.align-middle.mb-0
+              thead: tr
+                th Account
+                th Email
+                th Joined
+                th Transactions
+                th.text-end Spending
+                th Role
+                th Access
+              tbody
+                each account in users
+                  tr
+                    td
+                      span.fw-semibold= account.full_name
+                      div.small.text-secondary= '@' + account.username
+                    td= account.email
+                    td.text-secondary= new Date(account.created_at).toLocaleDateString('en-GB', {day:'2-digit',month:'short',year:'numeric',timeZone:'UTC'})
+                    td= account.expense_count
+                    td.text-end £#{Number(account.total_spent).toLocaleString('en-GB', {minimumFractionDigits:2,maximumFractionDigits:2})}
+                    td
+                      span.badge.rounded-pill(class=account.role === 'admin' ? 'text-bg-success' : 'badge-soft')= account.role
+                    td
+                      if Number(account.id) === Number(currentUser.id)
+                        span.small.text-secondary Current account
+                      else
+                        form.d-flex.gap-2(action='/admin/users/' + account.id + '/role', method='post')
+                          select.form-select.form-select-sm(name='role', aria-label='Role for ' + account.full_name)
+                            option(value='user', selected=account.role === 'user') User
+                            option(value='admin', selected=account.role === 'admin') Admin
+                          button.btn.btn-sm.btn-outline-success(type='submit') Save

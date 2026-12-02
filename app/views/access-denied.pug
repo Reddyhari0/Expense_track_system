@@ -1,0 +1,13 @@
+doctype html
+html(lang="en")
+  include _head.pug
+  body
+    include _nav.pug
+    main.container.py-5(style="max-width:760px")
+      .card: .card-body.p-4.p-md-5
+        p.text-danger.text-uppercase.small.fw-bold Access required
+        h1.fw-bold Admin access required
+        p.text-secondary Your account is currently registered as a regular user. To make this account an admin, run this query in phpMyAdmin:
+        pre.bg-light.rounded-3.p-3.mb-4: code= "UPDATE app_users SET role = 'admin' WHERE email = '" + currentUser.email + "';"
+        p.text-secondary.mb-4 Then sign out and sign in again with this same email address.
+        a.btn.btn-success.rounded-pill.px-4(href="/dashboard") Return to overview

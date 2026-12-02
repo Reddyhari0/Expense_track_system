@@ -55,12 +55,16 @@ function requireLogin(req, res, next) {
 
 function requireAdmin(req, res, next) {
     if (!req.session.user) return res.redirect('/login');
-    if (req.session.user.role !== 'admin') return res.status(403).render('not-found', { title: 'Access denied' });
+    if (req.session.user.role !== 'admin') return res.status(403).render('access-denied', { title: 'Admin access required' });
     next();
 }
 
 function scopeFor(req) {
     return { userId: req.session.user.id, isAdmin: req.session.user.role === 'admin' };
+}
+
+function ownerScopeFor(req) {
+    return { userId: req.session.user.id, isAdmin: false };
 }
 
 function parseRecordId(value) {
@@ -195,7 +199,7 @@ app.post("/authenticate", async function(req, res) {
         req.session.uid = user.id;
         req.session.loggedIn = true;
         await saveSession(req);
-        res.redirect('/dashboard');
+        res.redirect(user.role === 'admin' ? '/admin' : '/dashboard');
     } catch (error) {
         console.error('Login failed:', error);
         res.status(500).render('login', { title: 'Sign in | Pennywise', email, error: 'We could not sign you in. Please try again.' });
@@ -217,6 +221,51 @@ app.post('/logout', function(req, res) {
     });
 });
 
+// Admin dashboard and account role management.
+app.get('/admin', requireAdmin, async function(req, res) {
+    try {
+        const [summary, users] = await Promise.all([
+            User.getAdminSummary(),
+            User.findAllWithStats()
+        ]);
+        res.render('admin', {
+            title: 'Admin panel | Pennywise',
+            summary,
+            users,
+            success: req.query.success || null,
+            error: req.query.error || null
+        });
+    } catch (error) {
+        console.error('Admin dashboard failed:', error);
+        res.status(500).send('The admin panel is unavailable. Check the database configuration.');
+    }
+});
+
+app.post('/admin/users/:id/role', requireAdmin, async function(req, res) {
+    const id = parseRecordId(req.params.id);
+    const role = String(req.body.role || '');
+    if (!id || !Object.values(User.ROLES).includes(role)) {
+        return res.redirect('/admin?error=Choose+a+valid+account+role');
+    }
+
+    try {
+        const user = await User.findById(id);
+        if (!user) return res.status(404).render('not-found', { title: 'User not found' });
+        if (id === Number(req.session.user.id) && role !== 'admin') {
+            return res.redirect('/admin?error=You+cannot+remove+your+own+admin+access');
+        }
+        if (user.role === 'admin' && role === 'user' && await User.countAdmins() <= 1) {
+            return res.redirect('/admin?error=At+least+one+admin+account+is+required');
+        }
+
+        await user.setRole(role);
+        res.redirect('/admin?success=Account+role+updated');
+    } catch (error) {
+        console.error('Admin role update failed:', error);
+        res.redirect('/admin?error=The+account+role+could+not+be+updated');
+    }
+});
+
 // Dashboard with search, filters, summary, and latest transactions
 app.get('/dashboard', requireLogin, async function(req, res) {
     try {
@@ -230,7 +279,7 @@ app.get('/dashboard', requireLogin, async function(req, res) {
             Category.findAll(scope.isAdmin ? { ...scope, allOwners: true } : scope),
             Expense.findAll(filters, scope),
             Expense.summary(filters, scope),
-            Budget.findAll(scope)
+            Budget.findAll(ownerScopeFor(req))
         ]);
         res.render('dashboard', {
             title: 'Dashboard | Pennywise', categories, expenses, totals, budgets,
@@ -473,7 +522,7 @@ app.post('/categories/:id/delete', requireLogin, async function(req, res) {
 // Budget CRUD is scoped to the signed-in owner (administrators can manage all).
 app.get('/budgets', requireLogin, async function(req, res) {
     try {
-        const budgets = await Budget.findAll(scopeFor(req));
+        const budgets = await Budget.findAll(ownerScopeFor(req));
         res.render('budgets', { title: 'Budgets | Pennywise', budgets, success: req.query.success || null });
     } catch (error) {
         console.error('Budget list failed:', error);
@@ -514,7 +563,7 @@ app.get('/budgets/:id/edit', requireLogin, async function(req, res) {
     const id = parseRecordId(req.params.id);
     if (!id) return res.status(404).render('not-found', { title: 'Budget not found' });
     try {
-        const budget = await Budget.findById(id, scopeFor(req));
+        const budget = await Budget.findById(id, ownerScopeFor(req));
         if (!budget) return res.status(404).render('not-found', { title: 'Budget not found' });
         const categories = await Category.findAll({ userId: budget.user_id });
         const monthStart = budget.month_start instanceof Date ? budget.month_start.toISOString().slice(0, 7) : String(budget.month_start).slice(0, 7);
@@ -530,7 +579,7 @@ app.post('/budgets/:id/update', requireLogin, async function(req, res) {
     if (!id) return res.status(404).render('not-found', { title: 'Budget not found' });
     let categoryScope = scopeFor(req);
     try {
-        const existing = await Budget.findById(id, scopeFor(req));
+        const existing = await Budget.findById(id, ownerScopeFor(req));
         if (!existing) return res.status(404).render('not-found', { title: 'Budget not found' });
         categoryScope = { userId: existing.user_id };
         const categories = await Category.findAll(categoryScope);
@@ -541,7 +590,7 @@ app.post('/budgets/:id/update', requireLogin, async function(req, res) {
             !validMonth ? 'Choose a valid month.' :
             !Number.isFinite(budget.amount) || budget.amount <= 0 || Math.round(budget.amount * 100) !== budget.amount * 100 ? 'Enter a budget greater than £0 with up to two decimal places.' : null;
         if (error) return res.status(400).render('budget-form', { title: 'Edit budget | Pennywise', heading: 'Edit budget', action: `/budgets/${id}/update`, categories, budget: { ...req.body, id }, error });
-        if (!await Budget.update(id, budget, scopeFor(req))) return res.status(404).render('not-found', { title: 'Budget not found' });
+        if (!await Budget.update(id, budget, ownerScopeFor(req))) return res.status(404).render('not-found', { title: 'Budget not found' });
         res.redirect('/budgets?success=Budget+updated');
     } catch (dbError) {
         const categories = await Category.findAll(categoryScope).catch(() => []);
@@ -554,7 +603,7 @@ app.get('/budgets/:id/delete', requireLogin, async function(req, res) {
     const id = parseRecordId(req.params.id);
     if (!id) return res.status(404).render('not-found', { title: 'Budget not found' });
     try {
-        const budget = await Budget.findById(id, scopeFor(req));
+        const budget = await Budget.findById(id, ownerScopeFor(req));
         if (!budget) return res.status(404).render('not-found', { title: 'Budget not found' });
         res.render('budget-delete', { title: 'Delete budget | Pennywise', budget });
     } catch (error) {
@@ -567,7 +616,7 @@ app.post('/budgets/:id/delete', requireLogin, async function(req, res) {
     const id = parseRecordId(req.params.id);
     if (!id) return res.status(404).render('not-found', { title: 'Budget not found' });
     try {
-        if (!await Budget.delete(id, scopeFor(req))) return res.status(404).render('not-found', { title: 'Budget not found' });
+        if (!await Budget.delete(id, ownerScopeFor(req))) return res.status(404).render('not-found', { title: 'Budget not found' });
         res.redirect('/budgets?success=Budget+deleted');
     } catch (error) {
         console.error('Budget delete failed:', error);
@@ -577,7 +626,7 @@ app.post('/budgets/:id/delete', requireLogin, async function(req, res) {
 
 app.get('/reports', requireLogin, async function(req, res) {
     try {
-        const scope = scopeFor(req);
+        const scope = ownerScopeFor(req);
         const [reports, monthly] = await Promise.all([Expense.categorySummary(scope), Expense.monthlySummary(scope)]);
         res.render('reports', { title: 'Reports | Pennywise', reports, monthly });
     } catch (error) {

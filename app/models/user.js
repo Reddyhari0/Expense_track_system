@@ -47,6 +47,30 @@ class User {
         return User.fromRow(rows[0]);
     }
 
+    static async findAllWithStats() {
+        const rows = await db.query(`SELECT u.id,u.full_name,u.username,u.email,u.role,u.created_at,
+            COUNT(e.id) AS expense_count,COALESCE(SUM(e.amount),0) AS total_spent
+            FROM app_users u
+            LEFT JOIN expenses e ON e.user_id=u.id
+            GROUP BY u.id,u.full_name,u.username,u.email,u.role,u.created_at
+            ORDER BY u.created_at DESC,u.id DESC`);
+        return rows;
+    }
+
+    static async getAdminSummary() {
+        const rows = await db.query(`SELECT
+            (SELECT COUNT(*) FROM app_users) AS user_count,
+            (SELECT COUNT(*) FROM app_users WHERE role='admin') AS admin_count,
+            (SELECT COUNT(*) FROM expenses) AS expense_count,
+            (SELECT COALESCE(SUM(amount),0) FROM expenses) AS total_spent`);
+        return rows[0];
+    }
+
+    static async countAdmins() {
+        const rows = await db.query("SELECT COUNT(*) AS total FROM app_users WHERE role='admin'");
+        return Number(rows[0].total);
+    }
+
     static async create({ fullName, username, email, password }) {
         const passwordHash = await bcrypt.hash(password, 12);
         // Public registration always creates a regular user. Admin roles are assigned separately.

@@ -56,3 +56,15 @@ Once in the database container, you can get a MySQL CLI in the usual way
 ```bash
 mysql -uroot -p<password> 
 ```
+
+### Admin panel
+
+New registrations have the `user` role. To grant admin access to an existing account, run this in phpMyAdmin's SQL tab, replacing the email with that account's email:
+
+```sql
+UPDATE app_users
+SET role = 'admin'
+WHERE email = 'you@example.com';
+```
+
+Sign out and sign in again with the same email address. Admin accounts are redirected to `/admin`, where they can review account activity and change account roles.

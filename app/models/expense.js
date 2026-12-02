@@ -107,11 +107,13 @@ class Expense {
     }
 
     static async categorySummary(scope = {}) {
-        const ownerCondition = scope.isAdmin ? '' : ' AND e.user_id = ?';
-        const params = scope.isAdmin ? [] : [scope.userId];
-        return db.query(`SELECT c.id,c.name,c.color,COUNT(e.id) AS count,
+        const expenseOwnerCondition = scope.isAdmin ? '' : ' AND e.user_id = ?';
+        const categoryOwnerCondition = scope.isAdmin ? '' : 'WHERE c.created_by = ?';
+        const params = scope.isAdmin ? [] : [scope.userId, scope.userId];
+        return db.query(`SELECT c.id,c.name AS category,c.color,COUNT(e.id) AS count,
             COALESCE(SUM(e.amount),0) AS total
-            FROM expense_categories c LEFT JOIN expenses e ON e.category_id=c.id${ownerCondition}
+            FROM expense_categories c LEFT JOIN expenses e ON e.category_id=c.id${expenseOwnerCondition}
+            ${categoryOwnerCondition}
             GROUP BY c.id,c.name,c.color ORDER BY total DESC`, params);
     }
 
